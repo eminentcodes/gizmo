@@ -1,16 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Wordmark } from "./brand-mark";
-import { CHAIN_ID, REALM_LINKS, RPC_HOST } from "@/lib/chain";
-
-const EXTERNAL = [
-  { label: "Arcade package", href: REALM_LINKS.arcade },
-  { label: "Hub realm", href: REALM_LINKS.hub },
-  { label: "Cards realm", href: REALM_LINKS.cards },
-  { label: "Gno.land docs", href: REALM_LINKS.docs },
-];
+import { useNetwork } from "./network-provider";
 
 export function SiteFooter() {
+  const { network } = useNetwork();
+  const external = [
+    { label: "Arcade package", href: network.links.arcade },
+    { label: "Hub realm", href: network.links.hub },
+    { label: "Cards realm", href: network.links.cards },
+    { label: "Gno.land docs", href: network.links.docs },
+  ];
+
   return (
     <footer className="mt-24 border-t border-ink-700/80 bg-ink-950/60">
       <div className="wrap grid gap-10 py-12 lg:grid-cols-12 lg:gap-8">
@@ -51,7 +54,7 @@ export function SiteFooter() {
         <div className="lg:col-span-3">
           <p className="tiny-caps text-muted">Build</p>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {EXTERNAL.map((item) => (
+            {external.map((item) => (
               <li key={item.label}>
                 <a
                   href={item.href}
@@ -71,12 +74,16 @@ export function SiteFooter() {
           <p className="tiny-caps text-muted">Network</p>
           <dl className="mt-4 space-y-3 text-xs">
             <div>
+              <dt className="text-muted">Network</dt>
+              <dd className="num mt-0.5 text-paper">{network.name}</dd>
+            </div>
+            <div>
               <dt className="text-muted">Chain</dt>
-              <dd className="num mt-0.5 text-paper">{CHAIN_ID}</dd>
+              <dd className="num mt-0.5 text-paper">{network.chainId}</dd>
             </div>
             <div>
               <dt className="text-muted">RPC</dt>
-              <dd className="num mt-0.5 break-all text-paper">{RPC_HOST}</dd>
+              <dd className="num mt-0.5 break-all text-paper">{network.rpcHost}</dd>
             </div>
             <div>
               <dt className="text-muted">Replay</dt>

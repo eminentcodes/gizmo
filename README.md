@@ -9,7 +9,7 @@ The first cabinet is **Gizmo Cards**, a 30-second Blackjack realm where every sh
 ## Current Status
 
 - **Contracts:** shared `arcade` package, central `hub` realm and flagship `cards` realm are implemented and covered by Gno unit tests.
-- **Frontend:** Next.js App Router app with landing/lobby, Blackjack table, leaderboard and Arcade Pass profile routes. Adena wallet connection and on-chain calls are wired, with a local demo table and clearly labeled preview data when RPC or deployed realms are unavailable.
+- **Frontend:** Next.js App Router app with landing/lobby, Blackjack table, leaderboard and Arcade Pass profile routes. A header network switcher toggles between Gno Mainnet and Onyx Testnet, persists the choice in `localStorage`, and sends every read and transaction to the selected network's RPC and realm paths. Adena wallet connection and on-chain calls are wired, with a local demo table and clearly labeled preview data when RPC or deployed realms are unavailable.
 - **Deployment:** `scripts/deploy.ps1` stages, deploys, registers and funds the three packages for Onyx testnet or mainnet.
 - **Not yet deployed from this workspace:** no mainnet address is claimed here. Until `NEXT_PUBLIC_HUB_REALM` and `NEXT_PUBLIC_CARDS_REALM` point at your live packages, the lobby, leaderboard and profile pages show **Preview data**, and the Cards route uses its local demo engine.
 
@@ -102,6 +102,7 @@ Built with Next.js App Router, TypeScript, Tailwind CSS, `lucide-react`, local F
 
 ### Modes and data sources
 
+- **Network switcher:** the header toggle (desktop) and mobile menu (narrow screens) switch between **Mainnet** (`gnoland-1`) and **Testnet** (`onyx-1`). The selection is saved in `localStorage` under `gizmo.network`, all chain reads use the selected RPC and realm paths, pages refetch on switch, and Cards transactions target the selected `cardsRealm`. Adena must be on the matching chain before sending a transaction; the UI displays the active chain ID for that reason.
 - **Preview fallback:** no backend or indexer is required. Read calls use JSON-RPC `vm/qeval_json` with a `vm/qeval` fallback. If the RPC or realm cannot be reached, the lobby, leaderboard and profile pages fall back to sample records marked **Preview data**.
 - **Cards demo:** the `/play/cards` table is playable without a wallet. It uses the same rules, XP-free practice mode, payout math and shuffle algorithm as the realm, clearly labeled as demo play.
 - **On-chain play:** when an Adena wallet is connected and both `GetHouseJSON` and `GetGameJSON` answer from the configured cards realm, the table switches to on-chain mode. `StartGame`, `Hit` and `Stand` are sent through Adena `DoContract` and the page polls for the updated state.
@@ -113,6 +114,7 @@ Copy `web/.env.local.example` to `web/.env.local` and adjust as needed:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `NEXT_PUBLIC_DEFAULT_NETWORK` | `mainnet` | Network selected before the user chooses in the toggle (`mainnet` or `testnet`) |
 | `NEXT_PUBLIC_GNO_RPC_URL` | `https://rpc.gno.land` | JSON-RPC endpoint used for reads and Adena target network |
 | `NEXT_PUBLIC_ARCADE_PKG` | `gno.land/p/gizmo/arcade` | Shared package path shown in docs links |
 | `NEXT_PUBLIC_HUB_REALM` | `gno.land/r/gizmo/hub` | Hub realm queried for stats, leaderboard and profiles |
@@ -120,8 +122,15 @@ Copy `web/.env.local.example` to `web/.env.local` and adjust as needed:
 | `NEXT_PUBLIC_GNOBWEB_URL` | `https://gno.land` | Base URL for gnoweb source/realm links |
 | `NEXT_PUBLIC_CHAIN_ID` | `gnoland-1` | Chain ID shown in the UI and used for network consistency |
 | `NEXT_PUBLIC_APP_NAME` | `Gizmo Arcade` | App name sent to Adena when establishing a connection |
+| `NEXT_PUBLIC_TESTNET_GNO_RPC_URL` | `https://rpc.onyx.testnets.gno.land:443` | Onyx testnet JSON-RPC endpoint |
+| `NEXT_PUBLIC_TESTNET_ARCADE_PKG` | `gno.land/p/gizmo/arcade` | Testnet shared package path |
+| `NEXT_PUBLIC_TESTNET_HUB_REALM` | `gno.land/r/gizmo/hub` | Testnet hub realm queried for stats, leaderboard and profiles |
+| `NEXT_PUBLIC_TESTNET_CARDS_REALM` | `gno.land/r/gizmo/cards` | Testnet cards realm called for table state and gameplay |
+| `NEXT_PUBLIC_TESTNET_GNOBWEB_URL` | `https://latest.testnets.gno.land` | Testnet gnoweb base for source/realm links |
+| `NEXT_PUBLIC_TESTNET_CHAIN_ID` | `onyx-1` | Testnet chain ID shown in the UI |
+| `NEXT_PUBLIC_TESTNET_APP_NAME` | `Gizmo Arcade` | Testnet app name sent to Adena |
 
-For an address-namespace deployment, update the three package paths to the values printed by `scripts/deploy.ps1` and rebuild the frontend.
+For an address-namespace deployment, update the package paths to the values printed by `scripts/deploy.ps1` and rebuild the frontend. The script prints the mainnet block for `-Network mainnet` and the `NEXT_PUBLIC_TESTNET_*` block for `-Network onyx`. Mainnet is not deployed from this workspace; with the default paths, Mainnet mode shows **Preview data** until live mainnet packages are configured.
 
 ## Local Development
 
@@ -232,11 +241,13 @@ Useful options:
 - `-SkipRegister`: skip the `RegisterGameSimple` call if the game is already registered.
 - `-ApprovalTimeoutSeconds 300`: how long to wait per inert package for approval.
 - `-Gnokey <path>`: use a specific `gnokey` binary.
+- `-KeyHome <path>`: use an isolated gnokey home directory for the signing key.
+- `-KeyPasswordFile <path>`: read the key password from a file and pass `-insecure-password-stdin` to `maketx` for noninteractive runs. Keep this file out of version control.
 - `-Remote`, `-ChainId`, `-GnowebUrl`: override network presets.
 - `-DeployGasWanted`, `-CallGasWanted`, `-DeployGasFeeUgnot`, `-CallGasFeeUgnot`, `-MaxDepositUgnot`: override gas/deposit defaults. By default the script queries `auth/gasprice` and adds 25% headroom.
 - Game registration defaults match the cards realm constants: ID/slug `cards`, category `Cards`, wager range `100000` to `10000000` ugnot. If you change the constants in `cards.gno`, pass matching `-MinWagerUgnot` and `-MaxWagerUgnot`.
 
-After deployment, place the environment block printed by the script into `web/.env.local` (including the RPC URL, three package paths and chain ID), then rebuild or redeploy the frontend. The deploy script's final queries print `GetGamesJSON` from the hub and `GetHouseJSON` from cards so you can confirm registration and bankroll state.
+After deployment, place the environment block printed by the script into `web/.env.local` (including `NEXT_PUBLIC_DEFAULT_NETWORK`, the RPC URL, three package paths and chain ID), then rebuild or redeploy the frontend. Onyx output uses `NEXT_PUBLIC_TESTNET_*` variables so both networks can coexist in one build; set `NEXT_PUBLIC_DEFAULT_NETWORK=testnet` to open on Onyx by default. The deploy script's final queries print `GetGamesJSON` from the hub and `GetHouseJSON` from cards so you can confirm registration and bankroll state.
 
 Storage deposits are charged per byte (default storage price `100 ugnot/byte`), so each `addpkg` locks GNOT in addition to gas. `-max-deposit` caps the amount a transaction may lock; the default cap in the script matches the chain default of `100000000ugnot`.
 

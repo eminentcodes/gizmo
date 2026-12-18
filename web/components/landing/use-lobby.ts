@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getGames, getHubStats, getLeaderboard, getRecentMatches } from "@/lib/chain";
+import { useNetwork } from "@/components/network-provider";
 import {
   DEMO_GAMES,
   DEMO_LEADERBOARD,
@@ -34,18 +35,21 @@ const DEMO_FALLBACK: LobbyData = {
 };
 
 export function useLobby(): LobbyData | null {
+  const { network, ready } = useNetwork();
   const [lobby, setLobby] = useState<LobbyData | null>(null);
 
   useEffect(() => {
+    if (!ready) return;
     let alive = true;
+    setLobby(null);
 
     const load = async () => {
       try {
         const [stats, games, leaderboard, recent] = await Promise.all([
-          getHubStats(),
-          getGames(),
-          getLeaderboard(6),
-          getRecentMatches(7),
+          getHubStats(network),
+          getGames(network),
+          getLeaderboard(network, 6),
+          getRecentMatches(network, 7),
         ]);
         if (!alive) return;
         setLobby({ stats, games, leaderboard, recent, source: "chain" });
@@ -64,7 +68,7 @@ export function useLobby(): LobbyData | null {
       alive = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [network, ready]);
 
   return lobby;
 }

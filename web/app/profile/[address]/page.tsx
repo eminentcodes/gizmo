@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { AddressSigil } from "@/components/address-sigil";
 import { SourceBadge } from "@/components/source-badge";
-import { getLeaderboard, getPlayer, getPlayerMatches, REALM_LINKS } from "@/lib/chain";
+import { useNetwork } from "@/components/network-provider";
+import { getLeaderboard, getPlayer, getPlayerMatches } from "@/lib/chain";
 import { DEMO_LEADERBOARD, getDemoMatches, getDemoPlayer } from "@/lib/demo";
 import {
   formatBps,
@@ -55,6 +56,7 @@ function resultTone(outcome: string): string {
 }
 
 export default function ProfilePage() {
+  const { network, ready } = useNetwork();
   const params = useParams<{ address: string }>();
   const router = useRouter();
   const rawParam = Array.isArray(params.address) ? params.address[0] : params.address;
@@ -65,6 +67,7 @@ export default function ProfilePage() {
   const [queryError, setQueryError] = useState("");
 
   useEffect(() => {
+    if (!ready) return;
     let alive = true;
     setState(null);
 
@@ -77,9 +80,9 @@ export default function ProfilePage() {
     const load = async () => {
       try {
         const [playerResponse, matches, board] = await Promise.all([
-          getPlayer(rawAddress),
-          getPlayerMatches(rawAddress, 12),
-          getLeaderboard(100).catch(() => []),
+          getPlayer(network, rawAddress),
+          getPlayerMatches(network, rawAddress, 12),
+          getLeaderboard(network, 100).catch(() => []),
         ]);
         if (!alive) return;
         const profile = playerResponse.found ? playerResponse.profile : null;
@@ -109,7 +112,7 @@ export default function ProfilePage() {
     return () => {
       alive = false;
     };
-  }, [rawAddress]);
+  }, [network, rawAddress, ready]);
 
   const submitLookup = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -255,7 +258,7 @@ export default function ProfilePage() {
                     Last settled round: {formatDate(profile.lastPlayed)}
                   </span>
                   <a
-                    href={REALM_LINKS.hub}
+                    href={network.links.hub}
                     target="_blank"
                     rel="noreferrer"
                     className="btn btn-secondary btn-sm"
@@ -422,7 +425,7 @@ export default function ProfilePage() {
                 </ul>
                 <div className="mt-auto pt-6">
                   <a
-                    href={REALM_LINKS.hub}
+                    href={network.links.hub}
                     target="_blank"
                     rel="noreferrer"
                     className="btn btn-secondary btn-sm btn-block"

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -10,7 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { PlayingCard } from "@/components/playing-card";
-import { REALM_LINKS } from "@/lib/chain";
+import { useNetwork } from "@/components/network-provider";
 import type { LobbyData } from "./use-lobby";
 
 const UPCOMING = [
@@ -35,6 +37,7 @@ const UPCOMING = [
 ] as const;
 
 export function ArcadeFloor({ lobby }: { lobby: LobbyData | null }) {
+  const { network } = useNetwork();
   const cardsInfo = lobby?.games.find((game) => game.id === "cards");
   const cardsLive = lobby?.source === "chain" && Boolean(cardsInfo?.active);
   const cardsStatus = cardsLive
@@ -90,7 +93,7 @@ export function ArcadeFloor({ lobby }: { lobby: LobbyData | null }) {
                 <Link href="/play/cards" className="btn btn-primary">
                   Take a seat <ArrowUpRight size={16} />
                 </Link>
-                <a href={REALM_LINKS.cards} target="_blank" rel="noreferrer" className="btn btn-secondary">
+                <a href={network.links.cards} target="_blank" rel="noreferrer" className="btn btn-secondary">
                   Read the rules
                 </a>
               </div>
@@ -112,7 +115,7 @@ export function ArcadeFloor({ lobby }: { lobby: LobbyData | null }) {
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-ink-700/80 px-6 py-3.5 sm:px-8">
             <span className="font-mono text-[0.66rem] text-muted">
-              {REALM_LINKS.cards.replace("https://", "")}
+              {network.links.cards.replace("https://", "")}
             </span>
             <span className="tiny-caps text-muted">Flagship module</span>
           </div>

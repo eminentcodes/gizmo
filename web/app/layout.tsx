@@ -11,6 +11,7 @@ import "@fontsource/jetbrains-mono/600.css";
 import "./globals.css";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { NetworkProvider } from "@/components/network-provider";
 import { WalletProvider } from "@/components/wallet-provider";
 
 export const metadata: Metadata = {
@@ -33,11 +34,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col antialiased">
-        <WalletProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
-        </WalletProvider>
+        <NetworkProvider>
+          <WalletProvider>
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </WalletProvider>
+        </NetworkProvider>
       </body>
     </html>
   );

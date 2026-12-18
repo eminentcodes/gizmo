@@ -1,7 +1,9 @@
+"use client";
+
 import { Lock, Octagon, ShieldCheck, Sparkles } from "lucide-react";
 import { PlayingCard } from "@/components/playing-card";
+import { useNetwork } from "@/components/network-provider";
 import { isSoftHand } from "@/lib/blackjack";
-import { CHAIN_ID } from "@/lib/chain";
 import { formatGno, outcomeLabel } from "@/lib/format";
 import type { HouseStats, PlayMode, TableGame } from "@/lib/types";
 
@@ -29,6 +31,7 @@ export function TableArena({
   busyLabel?: string | null;
   lastTx?: string | null;
 }) {
+  const { network } = useNetwork();
   const active = view?.status === "player";
   const done = view?.status === "done";
   const playerSoft = view ? isSoftHand(view.hand) : false;
@@ -53,7 +56,7 @@ export function TableArena({
           {view?.practice && view.status !== "player" && <span className="badge">Practice</span>}
           <span className={`badge ${mode === "chain" ? "badge-lime" : "badge-gold"}`}>
             <span className={`status-dot ${mode === "chain" ? "" : "status-dot-demo"}`} />
-            {mode === "chain" ? `On-chain / ${CHAIN_ID}` : "Demo table"}
+            {mode === "chain" ? `On-chain / ${network.chainId}` : "Demo table"}
           </span>
         </div>
       </div>

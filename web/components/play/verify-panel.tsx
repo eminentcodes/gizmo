@@ -1,9 +1,12 @@
+"use client";
+
 import { AlertTriangle, CheckCircle2, EyeOff, ShieldCheck } from "lucide-react";
+import { useNetwork } from "@/components/network-provider";
 import { cardLabel, verifyReveal } from "@/lib/blackjack";
-import { CARDS_REALM } from "@/lib/chain";
 import type { PlayMode, TableGame } from "@/lib/types";
 
 export function VerifyPanel({ view, mode }: { view: TableGame | null; mode: PlayMode }) {
+  const { network } = useNetwork();
   const revealed = view?.status === "done" && Boolean(view.seed) && Boolean(view.deck);
   const verification = revealed && view ? verifyReveal(view) : null;
 
@@ -96,7 +99,7 @@ export function VerifyPanel({ view, mode }: { view: TableGame | null; mode: Play
             </dl>
 
             <p className="mt-4 text-[0.7rem] leading-relaxed text-muted">
-              Source of truth: <span className="font-mono text-paper">{CARDS_REALM}/deck.gno</span>.
+              Source of truth: <span className="font-mono text-paper">{network.cardsRealm}/deck.gno</span>.
               The same verification runs on-chain through <span className="font-mono text-paper">SolveDeck(seed)</span>.
             </p>
           </div>

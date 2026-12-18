@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, ChevronRight, Crown, Flame, Trophy } from "lucide-react";
 import { AddressSigil } from "@/components/address-sigil";
 import { SourceBadge } from "@/components/source-badge";
+import { useNetwork } from "@/components/network-provider";
 import { getLeaderboard } from "@/lib/chain";
 import { DEMO_LEADERBOARD } from "@/lib/demo";
 import { formatBps, formatNumber, shortAddress } from "@/lib/format";
@@ -111,13 +112,16 @@ function PodiumCard({ entry, featured = false }: { entry: LeaderboardEntry; feat
 }
 
 export default function LeaderboardPage() {
+  const { network, ready } = useNetwork();
   const [board, setBoard] = useState<BoardState | null>(null);
 
   useEffect(() => {
+    if (!ready) return;
     let alive = true;
+    setBoard(null);
     const load = async () => {
       try {
-        const entries = await getLeaderboard(50);
+        const entries = await getLeaderboard(network, 50);
         if (alive) setBoard({ entries, source: "chain" });
       } catch (caught) {
         if (!alive) return;
@@ -134,7 +138,7 @@ export default function LeaderboardPage() {
       alive = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [network, ready]);
 
   const entries = board?.entries ?? [];
   const podium = entries.length >= 3 ? [entries[1], entries[0], entries[2]] : [];

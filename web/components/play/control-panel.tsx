@@ -13,6 +13,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { DemoModeNote } from "./demo-note";
+import { useNetwork } from "@/components/network-provider";
 import { formatGno, formatNumber, shortAddress } from "@/lib/format";
 import type { HouseStats, PlayMode, TableGame } from "@/lib/types";
 
@@ -48,6 +49,7 @@ export interface ControlPanelProps {
 }
 
 export function ControlPanel(props: ControlPanelProps) {
+  const { network } = useNetwork();
   const {
     mode,
     onSelectMode,
@@ -136,7 +138,7 @@ export function ControlPanel(props: ControlPanelProps) {
                 ? "Connect Adena to play on-chain"
                 : !chainReady
                   ? "Retry the on-chain table check"
-                  : "Play against the on-chain cards realm"
+                  : `Play against the on-chain cards realm on ${network.name}`
           }
           className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
             mode === "chain"
@@ -152,6 +154,12 @@ export function ControlPanel(props: ControlPanelProps) {
           On-chain
         </button>
       </div>
+
+      <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
+        {walletAddress
+          ? `Adena must be set to ${network.name} (${network.chainId}) for transactions.`
+          : `On-chain play uses ${network.name} (${network.chainId}).`}
+      </p>
 
       <div className="mt-4 flex items-center justify-between rounded-[12px] border border-ink-700 bg-ink-950/60 px-3 py-2.5">
         <span className="tiny-caps text-muted">Seat</span>

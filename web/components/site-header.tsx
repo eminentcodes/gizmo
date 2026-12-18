@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import { AddressSigil } from "./address-sigil";
 import { Wordmark } from "./brand-mark";
+import { NetworkToggle } from "./network-toggle";
+import { useNetwork } from "./network-provider";
 import { useWallet } from "./wallet-provider";
-import { CHAIN_ID, REALM_LINKS } from "@/lib/chain";
 import { copyText, shortAddress } from "@/lib/format";
 
 const NAV_ITEMS = [
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
 
 function WalletPill({ mobile = false }: { mobile?: boolean }) {
   const { address, connecting, connect, disconnect, error } = useWallet();
+  const { network } = useNetwork();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -116,7 +118,9 @@ function WalletPill({ mobile = false }: { mobile?: boolean }) {
             </div>
           </div>
           <div className="mt-3 flex items-center justify-between rounded-[10px] border border-ink-700 bg-ink-950/60 px-3 py-2">
-            <span className="tiny-caps text-muted">{CHAIN_ID}</span>
+            <span className="tiny-caps text-muted">
+              {network.label} / {network.chainId}
+            </span>
             <button
               type="button"
               className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-lime"
@@ -158,6 +162,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { error, clearError } = useWallet();
+  const { network } = useNetwork();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -189,6 +194,9 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <div className="hidden md:block">
+            <NetworkToggle />
+          </div>
           <div className="hidden sm:block">
             <WalletPill />
           </div>
@@ -224,11 +232,21 @@ export function SiteHeader() {
               );
             })}
           </nav>
+          <div className="mt-3 border-t border-ink-700 pt-3 md:hidden">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="label text-muted">Network</p>
+              <span className="num text-[0.65rem] text-muted">{network.chainId}</span>
+            </div>
+            <NetworkToggle fullWidth />
+            <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
+              Match the network in Adena before sending transactions.
+            </p>
+          </div>
           <div className="mt-3 border-t border-ink-700 pt-3 sm:hidden">
             <WalletPill mobile />
           </div>
           <a
-            href={REALM_LINKS.hub}
+            href={network.links.hub}
             target="_blank"
             rel="noreferrer"
             className="mt-3 flex items-center justify-between rounded-[12px] border border-ink-700 px-3 py-2.5 text-xs text-muted"

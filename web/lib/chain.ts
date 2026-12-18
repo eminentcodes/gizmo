@@ -7,37 +7,7 @@ import type {
   PlayerResponse,
   TableSnapshot,
 } from "./types";
-
-export const GNO_RPC_URL = (
-  process.env.NEXT_PUBLIC_GNO_RPC_URL || "https://rpc.gno.land"
-).replace(/\/+$/, "");
-export const ARCADE_PKG = process.env.NEXT_PUBLIC_ARCADE_PKG || "gno.land/p/gizmo/arcade";
-export const HUB_REALM = process.env.NEXT_PUBLIC_HUB_REALM || "gno.land/r/gizmo/hub";
-export const CARDS_REALM = process.env.NEXT_PUBLIC_CARDS_REALM || "gno.land/r/gizmo/cards";
-export const GNOBWEB_URL = (
-  process.env.NEXT_PUBLIC_GNOBWEB_URL || "https://gno.land"
-).replace(/\/+$/, "");
-export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID || "gnoland-1";
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Gizmo Arcade";
-
-export const RPC_HOST = (() => {
-  try {
-    return new URL(GNO_RPC_URL).host;
-  } catch {
-    return GNO_RPC_URL;
-  }
-})();
-
-function toGnowebUrl(pkgPath: string): string {
-  return `${GNOBWEB_URL}/${pkgPath.replace(/^gno\.land\//, "")}`;
-}
-
-export const REALM_LINKS = {
-  arcade: toGnowebUrl(ARCADE_PKG),
-  hub: toGnowebUrl(HUB_REALM),
-  cards: toGnowebUrl(CARDS_REALM),
-  docs: "https://docs.gno.land",
-} as const;
+import type { NetworkConfig } from "./networks";
 
 export class ChainQueryError extends Error {
   constructor(message: string) {
@@ -79,11 +49,15 @@ function describeRpcError(value: unknown): string {
   return String(value);
 }
 
-async function abciQuery(path: string, dataText: string): Promise<string> {
+async function abciQuery(
+  network: NetworkConfig,
+  path: string,
+  dataText: string,
+): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(GNO_RPC_URL, {
+    const response = await fetch(network.rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -157,16 +131,20 @@ function decodeEvalText<T>(raw: string): T {
   throw new ChainQueryError("vm/qeval returned an unexpected value");
 }
 
-async function evalJSON<T>(realm: string, expression: string): Promise<T> {
+async function evalJSON<T>(
+  network: NetworkConfig,
+  realm: string,
+  expression: string,
+): Promise<T> {
   const query = `${realm}.${expression}`;
   try {
-    const raw = await abciQuery("vm/qeval_json", query);
+    const raw = await abciQuery(network, "vm/qeval_json", query);
     return decodeEvalJSON<T>(raw);
   } catch (primaryError) {
     // Some nodes expose only the text query endpoint. Both return the exact
     // same realm string, so fall back before declaring the chain unreachable.
     try {
-      const raw = await abciQuery("vm/qeval", query);
+      const raw = await abciQuery(network, "vm/qeval", query);
       return decodeEvalText<T>(raw);
     } catch {
       throw primaryError;
@@ -178,37 +156,58 @@ function gnoString(value: string): string {
   return JSON.stringify(value);
 }
 
-export function getHubStats(): Promise<HubStats> {
-  return evalJSON<HubStats>(HUB_REALM, "GetStatsJSON()");
+export function getHubStats(network: NetworkConfig): Promise<HubStats> {
+  return evalJSON<HubStats>(network, network.hubRealm, "GetStatsJSON()");
 }
 
-export function getGames(): Promise<GameInfo[]> {
-  return evalJSON<GameInfo[]>(HUB_REALM, "GetGamesJSON()");
+export function getGames(network: NetworkConfig): Promise<GameInfo[]> {
+  return evalJSON<GameInfo[]>(network, network.hubRealm, "GetGamesJSON()");
 }
 
-export function getLeaderboard(limit = 50): Promise<LeaderboardEntry[]> {
-  return evalJSON<LeaderboardEntry[]>(HUB_REALM, `GetLeaderboardJSON(${Math.trunc(limit)})`);
+export function getLeaderboard(network: NetworkConfig, limit = 50): Promise<LeaderboardEntry[]> {
+  return evalJSON<LeaderboardEntry[]>(
+    network,
+    network.hubRealm,
+    `GetLeaderboardJSON(${Math.trunc(limit)})`,
+  );
 }
 
-export function getRecentMatches(limit = 10): Promise<MatchRecord[]> {
-  return evalJSON<MatchRecord[]>(HUB_REALM, `GetRecentMatchesJSON(${Math.trunc(limit)})`);
-}
-
-export function getPlayer(address: string): Promise<PlayerResponse> {
-  return evalJSON<PlayerResponse>(HUB_REALM, `GetPlayerJSON(${gnoString(address)})`);
-}
-
-export function getPlayerMatches(address: string, limit = 12): Promise<MatchRecord[]> {
+export function getRecentMatches(network: NetworkConfig, limit = 10): Promise<MatchRecord[]> {
   return evalJSON<MatchRecord[]>(
-    HUB_REALM,
+    network,
+    network.hubRealm,
+    `GetRecentMatchesJSON(${Math.trunc(limit)})`,
+  );
+}
+
+export function getPlayer(network: NetworkConfig, address: string): Promise<PlayerResponse> {
+  return evalJSON<PlayerResponse>(
+    network,
+    network.hubRealm,
+    `GetPlayerJSON(${gnoString(address)})`,
+  );
+}
+
+export function getPlayerMatches(
+  network: NetworkConfig,
+  address: string,
+  limit = 12,
+): Promise<MatchRecord[]> {
+  return evalJSON<MatchRecord[]>(
+    network,
+    network.hubRealm,
     `GetPlayerMatchesJSON(${gnoString(address)}, ${Math.trunc(limit)})`,
   );
 }
 
-export function getHouse(): Promise<HouseStats> {
-  return evalJSON<HouseStats>(CARDS_REALM, "GetHouseJSON()");
+export function getHouse(network: NetworkConfig): Promise<HouseStats> {
+  return evalJSON<HouseStats>(network, network.cardsRealm, "GetHouseJSON()");
 }
 
-export function getGame(address: string): Promise<TableSnapshot> {
-  return evalJSON<TableSnapshot>(CARDS_REALM, `GetGameJSON(${gnoString(address)})`);
+export function getGame(network: NetworkConfig, address: string): Promise<TableSnapshot> {
+  return evalJSON<TableSnapshot>(
+    network,
+    network.cardsRealm,
+    `GetGameJSON(${gnoString(address)})`,
+  );
 }

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { connectAdena, getAdena, restoreAdena } from "@/lib/adena";
-import { APP_NAME } from "@/lib/chain";
+import { useNetwork } from "./network-provider";
 
 const STORAGE_KEY = "gizmo.wallet.connected";
 
@@ -45,6 +45,7 @@ function writeFlag(on: boolean) {
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
+  const { network } = useNetwork();
   const [address, setAddress] = useState<string | null>(null);
   const [available, setAvailable] = useState(false);
   const [ready, setReady] = useState(false);
@@ -79,11 +80,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    setError(null);
+  }, [network.id]);
+
   const connect = useCallback(async () => {
     setConnecting(true);
     setError(null);
     try {
-      const nextAddress = await connectAdena(APP_NAME);
+      const nextAddress = await connectAdena(network.appName);
       setAddress(nextAddress);
       writeFlag(true);
       setAvailable(true);
@@ -94,7 +99,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } finally {
       setConnecting(false);
     }
-  }, []);
+  }, [network.appName]);
 
   const disconnect = useCallback(() => {
     writeFlag(false);

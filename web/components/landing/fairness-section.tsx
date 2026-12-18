@@ -1,12 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, ShieldCheck, Terminal } from "lucide-react";
+import { useNetwork } from "@/components/network-provider";
 import { cardLabel, solveDeck } from "@/lib/blackjack";
-import { CARDS_REALM, RPC_HOST } from "@/lib/chain";
 
 const SAMPLE_SEED = "12648430";
 const SAMPLE_DEAL = [...solveDeck(SAMPLE_SEED).slice(44)].reverse();
 
 export function FairnessSection() {
+  const { network } = useNetwork();
   return (
     <section className="wrap py-20 sm:py-24">
       <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
@@ -46,7 +49,7 @@ export function FairnessSection() {
           <div className="p-4 font-mono text-[0.7rem] leading-relaxed sm:p-6 sm:text-xs">
             <p className="text-muted">$ gnokey query vm/qeval \</p>
             <p className="break-all pl-4 text-sky">
-              {CARDS_REALM}.GetGameJSON(&quot;g1...&quot;)
+              {network.cardsRealm}.GetGameJSON(&quot;g1...&quot;)
             </p>
 
             <div className="mt-5 rounded-[14px] border border-ink-700 bg-ink-900/80 p-4">
@@ -82,7 +85,7 @@ export function FairnessSection() {
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-ink-700 px-4 py-3 text-[0.68rem] text-muted sm:px-5">
             <span>52 cards. 0 trust.</span>
-            <span className="num">state: {RPC_HOST}</span>
+            <span className="num">state: {network.rpcHost}</span>
           </div>
         </div>
       </div>

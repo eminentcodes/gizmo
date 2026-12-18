@@ -1,13 +1,16 @@
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
-import { ARCADE_PKG, REALM_LINKS } from "@/lib/chain";
+"use client";
 
-const BUILD_STEPS = [
-  `Import ${ARCADE_PKG} for the shared record types.`,
-  "Register once through gizmo/hub with your game metadata and wager limits.",
-  "Report settled rounds from your own realm. The hub verifies the caller path.",
-];
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { useNetwork } from "@/components/network-provider";
 
 export function BuildersSection() {
+  const { network } = useNetwork();
+  const buildSteps = [
+    `Import ${network.arcadePkg} for the shared record types.`,
+    "Register once through gizmo/hub with your game metadata and wager limits.",
+    "Report settled rounds from your own realm. The hub verifies the caller path.",
+  ];
+
   return (
     <section id="builders" className="wrap scroll-mt-24 pb-6">
       <div className="panel-raised scroll-reveal overflow-hidden">
@@ -25,7 +28,7 @@ export function BuildersSection() {
             </p>
 
             <ul className="mt-6 space-y-3 text-sm text-paper/90">
-              {BUILD_STEPS.map((item) => (
+              {buildSteps.map((item) => (
                 <li key={item} className="flex items-start gap-2.5">
                   <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-lime" />
                   {item}
@@ -34,10 +37,10 @@ export function BuildersSection() {
             </ul>
 
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href={REALM_LINKS.docs} target="_blank" rel="noreferrer" className="btn btn-primary">
+              <a href={network.links.docs} target="_blank" rel="noreferrer" className="btn btn-primary">
                 Read Gno docs <ArrowUpRight size={16} />
               </a>
-              <a href={REALM_LINKS.hub} target="_blank" rel="noreferrer" className="btn btn-secondary">
+              <a href={network.links.hub} target="_blank" rel="noreferrer" className="btn btn-secondary">
                 Inspect the hub
               </a>
             </div>

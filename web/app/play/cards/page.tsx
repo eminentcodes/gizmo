@@ -6,10 +6,12 @@ import {
   ArrowLeft,
   ArrowUpRight,
   ExternalLink,
+  Globe2,
   Loader2,
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import { useNetwork } from "@/components/network-provider";
 import { ControlPanel } from "@/components/play/control-panel";
 import { TableArena } from "@/components/play/table-arena";
 import { VerifyPanel } from "@/components/play/verify-panel";
@@ -24,7 +26,7 @@ import {
   startDemoHand,
   type DemoHand,
 } from "@/lib/blackjack";
-import { CARDS_REALM, CHAIN_ID, getGame, getHouse, REALM_LINKS } from "@/lib/chain";
+import { getGame, getHouse } from "@/lib/chain";
 import { DEMO_HOUSE } from "@/lib/demo";
 import { formatGno } from "@/lib/format";
 import type { HouseStats, PlayMode, TableGame, TableSnapshot } from "@/lib/types";
@@ -81,6 +83,7 @@ function cleanActionError(error: unknown): string {
 
 export default function CardsPage() {
   const wallet = useWallet();
+  const { network, ready } = useNetwork();
   const [mode, setMode] = useState<PlayMode>("demo");
   const [chainReady, setChainReady] = useState(false);
   const [checkingChain, setCheckingChain] = useState(false);
@@ -107,14 +110,18 @@ export default function CardsPage() {
   // A connected wallet probes the cards realm. If it answers, the table
   // switches to on-chain mode; if not, demo mode remains fully usable.
   useEffect(() => {
+    if (!ready) return;
     const address = wallet.address;
+    setMode("demo");
+    setChainReady(false);
+    setChainState(null);
+    setHouse(DEMO_HOUSE);
+    setLastTx(null);
+    setError(null);
+    setNotice(null);
     if (!address) {
-      setMode("demo");
-      setChainReady(false);
       setChainError(null);
       setCheckingChain(false);
-      setChainState(null);
-      setLastTx(null);
       return;
     }
 
@@ -122,7 +129,7 @@ export default function CardsPage() {
     setCheckingChain(true);
     setChainError(null);
 
-    Promise.all([getHouse(), getGame(address)])
+    Promise.all([getHouse(network), getGame(network, address)])
       .then(([nextHouse, snapshot]) => {
         if (!alive) return;
         setHouse(nextHouse);
@@ -147,7 +154,7 @@ export default function CardsPage() {
     return () => {
       alive = false;
     };
-  }, [wallet.address, chainCheckNonce]);
+  }, [wallet.address, chainCheckNonce, network, ready]);
 
   const activeHouse = mode === "demo" ? demoHouse : house;
   const demoView = demoHand ? publicDemoView(demoHand) : null;
@@ -222,16 +229,22 @@ export default function CardsPage() {
     const before = snapshotSignature(chainState);
 
     try {
-      const tx = await callContract({ caller: address, pkgPath: CARDS_REALM, func, args, send });
+      const tx = await callContract({
+        caller: address,
+        pkgPath: network.cardsRealm,
+        func,
+        args,
+        send,
+      });
       if (tx.hash) setLastTx(tx.hash);
       setBusyText("Waiting for block");
       setNotice("Transaction sent. Waiting for the cards realm to update.");
 
-      let latest = await getGame(address);
+      let latest = await getGame(network, address);
       const started = Date.now();
       while (snapshotSignature(latest) === before && Date.now() - started < 24_000) {
         await sleep(1500);
-        latest = await getGame(address);
+        latest = await getGame(network, address);
       }
 
       setChainState(latest);
@@ -244,7 +257,7 @@ export default function CardsPage() {
           "Transaction sent, but this RPC has not shown the new table state yet. Wait a moment, then use Sync table.",
         );
       }
-      getHouse()
+      getHouse(network)
         .then((nextHouse) => setHouse(nextHouse))
         .catch(() => undefined);
     } catch (caught) {
@@ -351,6 +364,9 @@ export default function CardsPage() {
                 <span className="badge badge-lime">Flagship cabinet</span>
                 <span className="badge">Cards / Blackjack</span>
                 <span className="badge">30-second hands</span>
+                <span className="badge badge-sky">
+                  <Globe2 size={11} /> {network.name}
+                </span>
               </div>
               <h1 className="display mt-4 text-3xl text-paper sm:text-5xl">GIZMO CARDS</h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
@@ -376,7 +392,7 @@ export default function CardsPage() {
                 </button>
               )}
               <a
-                href={REALM_LINKS.cards}
+                href={network.links.cards}
                 target="_blank"
                 rel="noreferrer"
                 className="btn btn-secondary btn-sm"
@@ -470,8 +486,8 @@ export default function CardsPage() {
                 Live wagers run from 0.1 to 10 GNO. The house must cover 1.5x before a hand starts.
               </li>
               <li>
-                Table state is stored in <span className="font-mono text-paper">{CARDS_REALM}</span> on{" "}
-                <span className="font-mono text-paper">{CHAIN_ID}</span>.
+                Table state is stored in <span className="font-mono text-paper">{network.cardsRealm}</span>{" "}
+                on <span className="font-mono text-paper">{network.chainId}</span>.
               </li>
             </ul>
             <Link href="/leaderboard" className="btn btn-secondary btn-sm mt-5">

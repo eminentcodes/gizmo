@@ -1,5 +1,7 @@
+"use client";
+
 import type { DataSource } from "@/lib/types";
-import { RPC_HOST } from "@/lib/chain";
+import { useNetwork } from "./network-provider";
 
 export function SourceBadge({
   source,
@@ -10,19 +12,22 @@ export function SourceBadge({
   loading?: boolean;
   reason?: string;
 }) {
+  const { network } = useNetwork();
+  const rpcHost = network.rpcHost;
+
   if (loading) {
     return (
-      <span className="badge" title={`Querying ${RPC_HOST}`}>
+      <span className="badge" title={`Querying ${rpcHost}`}>
         <span className="status-dot status-dot-off" />
-        Reading {RPC_HOST}
+        Reading {rpcHost}
       </span>
     );
   }
   if (source === "chain") {
     return (
-      <span className="badge badge-lime" title={`Live state from ${RPC_HOST}`}>
+      <span className="badge badge-lime" title={`Live state from ${rpcHost}`}>
         <span className="status-dot" />
-        Live from {RPC_HOST}
+        Live from {rpcHost}
       </span>
     );
   }
